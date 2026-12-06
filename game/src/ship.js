@@ -1,6 +1,9 @@
 // The survey ship: thrust, drift and the autopilot that flies a clicked
 // destination. Position and velocity live here; the world owns fuel and time.
-import { SHIP } from './config.js';
+// The ship never leaves the visible map: the clamp and every autopilot
+// destination are bounded by SHIP_BOUNDS, clear of the log panel, the top
+// bar and the bottom bar.
+import { SHIP, SHIP_BOUNDS } from './config.js';
 
 /** A fresh ship, parked beside Meridian Station. */
 export function createShip() {
@@ -27,9 +30,11 @@ function clampSpeed(ship) {
 /**
  * Steer one fixed step. `thrust` is {x, y} of unit length (or null); when
  * the autopilot has a destination it steers there instead. Returns true
- * while any thrust is applied, so the world knows to burn fuel.
+ * while any thrust is applied, so the world knows to burn fuel. The caller
+ * (world.js) passes null thrust and a cleared autopilot when the tanks are
+ * empty: with neither, the ship only keeps its inertia under drag.
  */
-export function stepShip(ship, dt, thrust, field) {
+export function stepShip(ship, dt, thrust) {
   let ax = 0;
   let ay = 0;
   ship.thrusting = false;
@@ -64,10 +69,10 @@ export function stepShip(ship, dt, thrust, field) {
   clampSpeed(ship);
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
-  if (ship.x < 16) { ship.x = 16; ship.vx = Math.abs(ship.vx) * 0.4; }
-  if (ship.x > field.width - 16) { ship.x = field.width - 16; ship.vx = -Math.abs(ship.vx) * 0.4; }
-  if (ship.y < 16) { ship.y = 16; ship.vy = Math.abs(ship.vy) * 0.4; }
-  if (ship.y > field.height - 16) { ship.y = field.height - 16; ship.vy = -Math.abs(ship.vy) * 0.4; }
+  if (ship.x < SHIP_BOUNDS.minX) { ship.x = SHIP_BOUNDS.minX; ship.vx = Math.abs(ship.vx) * 0.4; }
+  if (ship.x > SHIP_BOUNDS.maxX) { ship.x = SHIP_BOUNDS.maxX; ship.vx = -Math.abs(ship.vx) * 0.4; }
+  if (ship.y < SHIP_BOUNDS.minY) { ship.y = SHIP_BOUNDS.minY; ship.vy = Math.abs(ship.vy) * 0.4; }
+  if (ship.y > SHIP_BOUNDS.maxY) { ship.y = SHIP_BOUNDS.maxY; ship.vy = -Math.abs(ship.vy) * 0.4; }
   if (Math.hypot(ship.vx, ship.vy) > 12) {
     ship.angle = Math.atan2(ship.vy, ship.vx);
   }
@@ -82,9 +87,18 @@ export function stepShip(ship, dt, thrust, field) {
   return ship.thrusting;
 }
 
-/** Point the autopilot at a map position, or clear it. */
+/** Point the autopilot at a map position, or clear it. The destination is
+ *  clamped into the visible map, so a click near a bar or the panel can
+ *  never send the ship behind the interface. */
 export function setAutopilot(ship, point) {
-  ship.auto = point === null ? null : { x: point.x, y: point.y };
+  if (point === null) {
+    ship.auto = null;
+    return;
+  }
+  ship.auto = {
+    x: Math.min(SHIP_BOUNDS.maxX, Math.max(SHIP_BOUNDS.minX, point.x)),
+    y: Math.min(SHIP_BOUNDS.maxY, Math.max(SHIP_BOUNDS.minY, point.y)),
+  };
 }
 
 /** Put the ship back beside the station, cold and still. */

@@ -13,6 +13,8 @@ export const EVENT_LOW_FUEL = 4;
 export const EVENT_REFUEL = 8;
 export const EVENT_OVER = 16;
 export const EVENT_WIN = 32;
+/** Raised once when the sixth scan lands: the survey is done, fly home. */
+export const EVENT_RETURN_HOME = 64;
 
 /** A fresh world from a seed: same seed, same stars. */
 export function createWorld(random) {
@@ -33,6 +35,11 @@ export function createWorld(random) {
     won: false,
     warnedLow: false,
     refuelling: false,
+    /** True once all six worlds are surveyed: the mission is won only by
+     *  docking at Meridian Station afterwards. */
+    returning: false,
+    /** Discovery flash {x, y, t} drawn as an expanding ring, or null. */
+    flash: null,
     time: 0,
   };
   return world;
@@ -53,6 +60,8 @@ export function resetWorld(world) {
   world.won = false;
   world.warnedLow = false;
   world.refuelling = false;
+  world.returning = false;
+  world.flash = null;
 }
 
 /** The nearest planet within scan reach of the ship, or null. */
@@ -113,7 +122,18 @@ export function stepWorld(world, thrust, scanKey) {
   world.elapsed += STEP;
   world.timeLeft -= STEP;
 
-  const thrusting = stepShip(world.ship, STEP, thrust, FIELD);
+  if (world.flash !== null) {
+    world.flash.t += STEP;
+    if (world.flash.t > 0.9) world.flash = null;
+  }
+
+  // No fuel, no thrust. The autopilot is dropped BEFORE the ship steps, so
+  // not a single step of free thrust leaks through, and manual thrust is
+  // ignored outright. Drag still applies, so the ship keeps its inertia
+  // and coasts instead of stopping dead.
+  if (world.fuel <= 0) world.ship.auto = null;
+  const thrustArg = world.fuel > 0 ? thrust : null;
+  const thrusting = stepShip(world.ship, STEP, thrustArg);
   const auto = world.ship.auto !== null;
   if (thrusting && world.fuel > 0) {
     world.fuel -= (auto ? SHIP.fuelAuto : SHIP.fuelThrust) * STEP;
@@ -157,11 +177,19 @@ export function stepWorld(world, thrust, scanKey) {
     found.scanned = true;
     world.scannedCount += 1;
     world.score += found.value;
+    world.flash = { x: found.x, y: found.y, t: 0 };
     logDiscovery(world.log, found, world.elapsed);
     events |= EVENT_SCAN_DONE;
   }
 
-  if (world.scannedCount >= world.planets.length) return finishMission(world, true);
+  // Six surveys do not end the mission: the findings have to come home.
+  // The mission is won only by docking at Meridian Station afterwards.
+  if (world.scannedCount >= world.planets.length && !world.returning) {
+    world.returning = true;
+    logNote(world.log, 'All 6 surveyed — fly home!', world.elapsed);
+    events |= EVENT_RETURN_HOME;
+  }
+  if (world.returning && isDocked(world)) return finishMission(world, true);
   if (world.timeLeft <= 0) {
     world.timeLeft = 0;
     return finishMission(world, false);

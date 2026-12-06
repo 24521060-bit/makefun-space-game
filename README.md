@@ -11,8 +11,11 @@ An entry for the make.fun bounty
 
 ## How to play
 
-Open `game/index.html` in a desktop browser (or run `node serve.ts` and
-open http://localhost:8080). No build step, no network requests.
+Run a static server — `node serve.ts` serves `game/` on
+http://localhost:8080 (any static file server works) — and open that page
+in a desktop browser. Opening `game/index.html` straight from disk does
+NOT work: browsers block ES modules over `file://`. No build step, no
+network requests.
 
 - **WASD / arrow keys** — thrust. The ship drifts; plan your burns.
 - **Click the map** — set an autopilot destination. Click again to retarget.
@@ -20,9 +23,11 @@ open http://localhost:8080). No build step, no network requests.
   Each scan takes 2 seconds and reveals the planet's resource.
 - **P** — pause. **M** — mute the bleeps. **Enter** — launch / fly again.
 
-Survey all six worlds before the 150-second clock runs out. Fuel burns
-with thrust and refills only at Meridian Station, so the route is the
-decision: the far worlds pay more, but the way back costs fuel too.
+Survey all six worlds before the 150-second clock runs out — then fly home:
+the mission is only complete when the ship docks at Meridian Station. Fuel
+burns with thrust and refills only at the station, so the route is the
+decision: the far worlds pay more, but the way back costs fuel too, and
+running dry far from home ends the run.
 
 ## Layout
 

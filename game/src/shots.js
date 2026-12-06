@@ -14,11 +14,13 @@ const SCAN_WAIT_SECONDS = 120;
 const END_LIMIT_SECONDS = 600;
 
 /**
- * Where the autopilot wants to go next: the station when fuel is low, else
- * the nearest unsurveyed planet. Null when there is nowhere to go.
+ * Where the autopilot wants to go next: home once the survey is done, the
+ * station when fuel is low, else the nearest unsurveyed planet. Null when
+ * there is nowhere to go.
  */
 function autopilotTarget(world) {
   const ship = world.ship;
+  if (world.returning === true) return { x: world.station.x, y: world.station.y };
   if (world.fuel < 26) return { x: world.station.x, y: world.station.y };
   let best = null;
   let bestDist = Infinity;

@@ -40,6 +40,19 @@ export const PANEL = { x: 980, width: 300 };
 export const TOPBAR = { height: 46 };
 export const BOTTOMBAR = { height: 30 };
 
+/** The visible map area: clear of the Discovery Log panel (x >= 980), the
+ *  top bar and the bottom bar. The ship and every autopilot destination
+ *  live inside it, so nothing ever hides behind the interface. */
+export const PLAY = { x: 0, y: TOPBAR.height, width: PANEL.x, height: FIELD.height - TOPBAR.height - BOTTOMBAR.height };
+
+/** Ship-centre clamp inside the visible map (radius 13 + 3 margin). */
+export const SHIP_BOUNDS = {
+  minX: 16,
+  maxX: PANEL.x - 16,
+  minY: TOPBAR.height + 16,
+  maxY: FIELD.height - BOTTOMBAR.height - 16,
+};
+
 /** Planets and sites worth reaching, in the order the survey lists them. */
 export const PLANETS = [
   {

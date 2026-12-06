@@ -115,6 +115,11 @@ function drawPlanet(renderer, planet, time) {
     ctx.beginPath();
     ctx.arc(planet.x, planet.y, planet.radius + 60, 0, Math.PI * 2);
     ctx.stroke();
+    // The ring is the scan range, said in words too: the planet is in reach.
+    ctx.fillStyle = COLOURS.accent;
+    ctx.font = font(12, 700);
+    ctx.textAlign = 'center';
+    ctx.fillText('E — SCAN READY', planet.x, planet.y + planet.radius + 56);
   }
 }
 
@@ -143,7 +148,7 @@ function drawStation(renderer, station) {
   ctx.fillText('refuel dock', station.x, station.y + station.radius + 38);
 }
 
-function drawShip(renderer, ship) {
+function drawShip(renderer, ship, showAuto = true) {
   const { ctx } = renderer;
   for (const dot of ship.trail) {
     ctx.globalAlpha = Math.max(0, dot.life * 1.4);
@@ -153,7 +158,7 @@ function drawShip(renderer, ship) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  if (ship.auto !== null) {
+  if (showAuto && ship.auto !== null) {
     ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 5]);
@@ -220,7 +225,24 @@ function drawScanBeam(renderer, world) {
   ctx.fillStyle = COLOURS.scan;
   ctx.font = font(14);
   ctx.textAlign = 'center';
-  ctx.fillText(`SCANNING ${planet.name}… ${Math.round(scanner.progress * 100)}%`, planet.x, planet.y - planet.radius - 24);
+  // The label sits above the planet, but never under the top bar: high
+  // planets used to have it clipped by the HUD.
+  const labelY = Math.max(TOPBAR.height + 18, planet.y - planet.radius - 24);
+  ctx.fillText(`SCANNING ${planet.name}… ${Math.round(scanner.progress * 100)}%`, planet.x, labelY);
+}
+
+/** The discovery flash: an expanding ring where a scan just landed. */
+function drawFlash(renderer, world) {
+  const { ctx } = renderer;
+  const flash = world.flash;
+  if (flash === null || flash === undefined) return;
+  const k = flash.t / 0.9;
+  const radius = 24 + k * 70;
+  ctx.strokeStyle = `rgba(126, 231, 135, ${Math.max(0, 0.9 - k)})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 function drawTopBar(renderer, world) {
@@ -376,8 +398,8 @@ function drawTitle(renderer, world) {
   ctx.fillText('A 150-second survey of the Meridian Reach', PANEL.x / 2, 327);
   ctx.fillStyle = COLOURS.hudDim;
   ctx.font = font(16);
-  ctx.fillText('Visit all six worlds. Scan each one. Mind your fuel —', PANEL.x / 2, 372);
-  ctx.fillText('Meridian Station is the only place to refuel.', PANEL.x / 2, 396);
+  ctx.fillText('Scan all six worlds, then fly home to Meridian Station.', PANEL.x / 2, 372);
+  ctx.fillText('Mind your fuel — the station is the only place to refuel.', PANEL.x / 2, 396);
   ctx.fillStyle = COLOURS.hud;
   ctx.font = font(16);
   ctx.fillText('WASD / arrows to thrust  •  click the map for autopilot', PANEL.x / 2, 440);
@@ -416,8 +438,10 @@ function drawEnd(renderer, world, results) {
   ctx.font = font(17);
   ctx.fillText(
     world.won
-      ? `All six worlds surveyed with ${Math.round(world.timeLeft)}s to spare.`
-      : `${world.scannedCount} of 6 worlds surveyed before the clock ran out.`,
+      ? `All six worlds surveyed — home safe with ${Math.round(world.timeLeft)}s to spare.`
+      : world.scannedCount >= 6
+        ? 'All six worlds surveyed, but the ship did not make it home in time.'
+        : `${world.scannedCount} of 6 worlds surveyed before the clock ran out.`,
     cx, 176,
   );
   const tableX = 330;
@@ -509,6 +533,7 @@ export function draw(renderer, world, screen, results, muted) {
   drawStation(renderer, world.station);
   drawShip(renderer, world.ship);
   drawScanBeam(renderer, world);
+  drawFlash(renderer, world);
   const buttons = {
     scan: { x: FIELD.width - 296, y: FIELD.height - 26, width: 86, height: 22, label: 'SCAN [E]', active: world.scanner.state === 'running' },
     mute: { x: FIELD.width - 202, y: FIELD.height - 26, width: 86, height: 22, label: muted ? 'SOUND OFF' : 'SOUND ON', active: false },
@@ -518,6 +543,12 @@ export function draw(renderer, world, screen, results, muted) {
   drawLogPanel(renderer, world);
   drawBottomBar(renderer, world, buttons);
   if (screen === SCREEN_TITLE) drawTitle(renderer, world);
+  if (screen === SCREEN_TITLE) {
+    // The title overlay dims the map, and the ship used to vanish under it:
+    // paint the ship once more on top (no autopilot line) so the cover
+    // shows the ship as well as the title.
+    drawShip(renderer, world.ship, false);
+  }
   if (screen === SCREEN_PAUSED) drawPaused(renderer);
   if (screen === SCREEN_OVER && results !== null) drawEnd(renderer, world, results);
   return { buttons };

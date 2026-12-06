@@ -9,8 +9,9 @@
 import { STEP } from './config.js';
 import { createRandom } from './random.js';
 import {
-  createWorld, EVENT_LOW_FUEL, EVENT_OVER, EVENT_REFUEL, EVENT_SCAN_DONE,
-  EVENT_SCAN_START, EVENT_WIN, noteLaunch, resetWorld, resultsTable, stepWorld,
+  createWorld, EVENT_LOW_FUEL, EVENT_OVER, EVENT_REFUEL, EVENT_RETURN_HOME,
+  EVENT_SCAN_DONE, EVENT_SCAN_START, EVENT_WIN, noteLaunch, resetWorld,
+  resultsTable, stepWorld,
 } from './world.js';
 import {
   ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, consumeClick,
@@ -64,10 +65,16 @@ function runShot(name) {
 
 function runGame() {
   const input = createInput(canvas);
+  // Keyboard works from the moment the page opens: the canvas takes focus
+  // on load instead of waiting for a first click.
+  canvas.focus();
   let accumulator = 0;
   let last = performance.now();
   let buttons = null;
-  let scanButton = false;
+  /** A scan request waits here until a simulation step takes it: at
+   *  120/144 Hz most frames run zero fixed steps, and a press consumed by
+   *  such a frame used to vanish before any step saw it. */
+  let scanQueued = false;
 
   // Screen readers (and anyone watching the page's text) hear the changes.
   function announce(message) {
@@ -79,9 +86,10 @@ function runGame() {
     noteLaunch(world);
     results = null;
     accumulator = 0;
-    scanButton = false;
+    scanQueued = false;
     screen = SCREEN_PLAY;
-    announce('Playing. Survey all six worlds before the clock runs out.');
+    canvas.focus();
+    announce('Playing. Survey all six worlds, then fly home to Meridian Station.');
   }
 
   function endGame(won) {
@@ -98,6 +106,10 @@ function runGame() {
     if (events & EVENT_SCAN_DONE) playDiscovery(audio);
     if (events & EVENT_LOW_FUEL) playLowFuel(audio);
     if (events & EVENT_REFUEL) playClick(audio);
+    if (events & EVENT_RETURN_HOME) {
+      playClick(audio);
+      announce('Survey complete — return to Meridian Station to bring the findings home.');
+    }
     if (events & EVENT_OVER) endGame(Boolean(events & EVENT_WIN));
   }
 
@@ -109,7 +121,7 @@ function runGame() {
     if (click !== null) {
       unlockAudio(audio);
       if (buttons !== null && inside(click, buttons.scan)) {
-        if (screen === SCREEN_PLAY) scanButton = true;
+        if (screen === SCREEN_PLAY) scanQueued = true;
         playClick(audio);
       } else if (buttons !== null && inside(click, buttons.mute)) {
         toggleMute(audio);
@@ -136,12 +148,22 @@ function runGame() {
     if (consumePress(input, ACTION_MUTE)) toggleMute(audio);
 
     if (screen === SCREEN_PLAY) {
-      const scanKey = consumePress(input, ACTION_SCAN) || scanButton;
-      scanButton = false;
+      // A held thrust key takes the ship back from the autopilot at once.
+      const thrust = thrustVector(input);
+      if (thrust !== null) setAutopilot(world.ship, null);
+      if (consumePress(input, ACTION_SCAN)) scanQueued = true;
       accumulator += elapsed;
       let steps = 0;
+      let scanSent = false;
       while (accumulator >= STEP && steps < 8) {
-        const events = stepWorld(world, thrustVector(input), scanKey && steps === 0);
+        // The queued scan goes to the first step of this frame, and only
+        // then is the queue cleared — a frame with no step keeps it.
+        const sendScan = scanQueued && !scanSent;
+        const events = stepWorld(world, thrust, sendScan);
+        if (sendScan) {
+          scanQueued = false;
+          scanSent = true;
+        }
         handleEvents(events);
         accumulator -= STEP;
         steps += 1;
