@@ -7,7 +7,7 @@ export const FIELD = { width: 1280, height: 720 };
 export const STEP = 1 / 60;
 
 /** Mission length in seconds: the clock the whole route is planned against. */
-export const MISSION_SECONDS = 150;
+export const MISSION_SECONDS = 80;
 
 /** How far the ship can see a planet's scan ring, and how long a scan takes. */
 export const SCAN_RANGE = 60;
@@ -19,8 +19,8 @@ export const SHIP = {
   maxSpeed: 285,
   drag: 0.45,
   /** Fuel burned per second of manual thrust, and of autopilot thrust. */
-  fuelThrust: 5,
-  fuelAuto: 3.5,
+  fuelThrust: 6,
+  fuelAuto: 4.5,
   startX: 110,
   startY: 380,
 };

@@ -4,7 +4,7 @@
 
 # NOVA DRIFT
 
-A 150-second survey of the Meridian Reach: pilot a survey ship across a
+A 80-second survey of the Meridian Reach: pilot a survey ship across a
 star map, scan six worlds, mind your fuel, and bring the findings home.
 An entry for the make.fun bounty
 [Make the best space exploration game](https://make.fun/bounty/best-space-exploration-game-20261204-1200).
@@ -23,8 +23,8 @@ network requests.
   Each scan takes 2 seconds and reveals the planet's resource.
 - **P** — pause. **M** — mute the bleeps. **Enter** — launch / fly again.
 
-Survey all six worlds before the 150-second clock runs out — then fly home:
-the mission is only complete when the ship docks at Meridian Station. Fuel
+Survey all six worlds, then fly home and dock at Meridian Station within
+the 80 seconds: the mission is only complete when the ship docks at Meridian Station. Fuel
 burns with thrust and refills only at the station, so the route is the
 decision: the far worlds pay more, but the way back costs fuel too, and
 running dry far from home ends the run.

@@ -395,7 +395,7 @@ function drawTitle(renderer, world) {
   ctx.fillText('NOVA DRIFT', PANEL.x / 2, 285);
   ctx.fillStyle = COLOURS.hud;
   ctx.font = font(20);
-  ctx.fillText('A 150-second survey of the Meridian Reach', PANEL.x / 2, 327);
+  ctx.fillText('A 80-second survey of the Meridian Reach', PANEL.x / 2, 327);
   ctx.fillStyle = COLOURS.hudDim;
   ctx.font = font(16);
   ctx.fillText('Scan all six worlds, then fly home to Meridian Station.', PANEL.x / 2, 372);
